@@ -174,7 +174,7 @@ class MockSupabaseDB {
   }
 }
 
-describe("MindCare Row-Level Security (RLS) Specification Tests (Simulation)", () => {
+describe("MindCare Row-Level Security (RLS) Policy Logic (In-Memory Simulation)", () => {
   let db: MockSupabaseDB;
 
   beforeEach(() => {

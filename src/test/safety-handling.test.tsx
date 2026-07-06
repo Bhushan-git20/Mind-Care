@@ -55,6 +55,30 @@ describe("Safety Handling & Clinical Escalation Verification", () => {
       expect(screen.getByText(/080-46110007/)).toBeInTheDocument();
       expect(screen.getByText(/High Risk/)).toBeInTheDocument();
     });
+
+    it("renders proper depression (PHQ-9) score, maxScore, severity band, and depression interpretation", () => {
+      // High depression (all 3s on PHQ-9 -> 27/27 Severe), minimal anxiety (all 0s on GAD-7 -> 0/21)
+      const responses = [...new Array<number>(9).fill(3), ...new Array<number>(7).fill(0)];
+      const result = getCombinedAssessmentResult(responses);
+
+      render(
+        <MemoryRouter>
+          <AssessmentResults
+            result={result}
+            onBack={() => {}}
+            onViewDashboard={() => {}}
+          />
+        </MemoryRouter>
+      );
+
+      expect(screen.getByText("Depression (PHQ-9)")).toBeInTheDocument();
+      expect(screen.getByText("27")).toBeInTheDocument();
+      expect(screen.getByText("/ 27")).toBeInTheDocument();
+      expect(screen.getByText("Severe")).toBeInTheDocument();
+      expect(screen.getByText(/Severe depression\. Prompt professional treatment is strongly recommended\./)).toBeInTheDocument();
+      expect(screen.getByText("Anxiety (GAD-7)")).toBeInTheDocument();
+      expect(screen.getByText("/ 21")).toBeInTheDocument();
+    });
   });
 
   describe("2. Chatbot Crisis Detection & Referral Information", () => {

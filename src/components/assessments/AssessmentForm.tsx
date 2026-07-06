@@ -69,38 +69,45 @@ export function AssessmentForm({ onComplete }: AssessmentFormProps) {
     if (!user || !allAnswered) return;
 
     setIsSubmitting(true);
-    // Calculate raw scores locally
-    const phq9Score = responses.slice(0, 9).reduce((a, b) => (a || 0) + (b || 0), 0) || 0;
-    const gad7Score = responses.slice(9, 16).reduce((a, b) => (a || 0) + (b || 0), 0) || 0;
-    const hasSuicidalIdeation = responses[8] ? responses[8] > 0 : false;
-    
-    const getBand = (score: number, thresholds: number[], bands: string[]) => {
-      for (let i = 0; i < thresholds.length; i++) {
-        if (score <= thresholds[i]) return bands[i];
-      }
-      return bands[bands.length - 1];
-    };
-
-    const phq9Band = getBand(phq9Score, [4, 9, 14, 19], ["minimal", "mild", "moderate", "moderately_severe", "severe"]);
-    const gad7Band = getBand(gad7Score, [4, 9, 14], ["minimal", "mild", "moderate", "severe"]);
+    // Calculate deterministic PHQ-9 (Depression) & GAD-7 (Anxiety) scores, bands, and interpretations
+    const deterministicResult = getCombinedAssessmentResult(responses);
+    const phq9Score = deterministicResult.phq9.score;
+    const phq9Band = deterministicResult.phq9.band;
+    const gad7Score = deterministicResult.gad7.score;
+    const gad7Band = deterministicResult.gad7.band;
+    const hasSuicidalIdeation = deterministicResult.hasSuicidalIdeation;
 
     try {
-      // Ask Gemini to evaluate the nuance
-      const { data, error: funcError } = await supabase.functions.invoke("evaluate-assessment", {
-        body: {
-          responses,
-          questions: COMBINED_QUESTIONS
-        }
-      });
+      // Optional AI nuance evaluation (gracefully falls back to deterministic result if unavailable)
+      let aiRisk: "low" | "medium" | "high" | null = null;
+      let aiInterpretation: string | null = null;
 
-      if (funcError) throw funcError;
+      try {
+        const { data, error: funcError } = await supabase.functions.invoke("evaluate-assessment", {
+          body: {
+            responses,
+            questions: COMBINED_QUESTIONS
+          }
+        });
+        if (!funcError && data && !data.error) {
+          aiRisk = data.overallRisk ?? null;
+          aiInterpretation = data.overallInterpretation ?? null;
+        }
+      } catch {
+        // Fallback to deterministic scoring below
+      }
+
+      // Never allow AI to downgrade deterministic high risk (e.g. suicidal ideation or severe PHQ-9/GAD-7)
+      const riskRank = { low: 0, medium: 1, high: 2 } as const;
+      const finalRisk =
+        aiRisk && riskRank[aiRisk] > riskRank[deterministicResult.overallRisk]
+          ? aiRisk
+          : deterministicResult.overallRisk;
 
       const assessmentResult: CombinedAssessmentResult = {
-        phq9: { score: phq9Score, band: phq9Band },
-        gad7: { score: gad7Score, band: gad7Band },
-        overallRisk: data.overallRisk || (hasSuicidalIdeation ? 'high' : 'medium'),
-        overallInterpretation: data.overallInterpretation || "Evaluation completed.",
-        hasSuicidalIdeation
+        ...deterministicResult,
+        overallRisk: finalRisk,
+        overallInterpretation: aiInterpretation || deterministicResult.overallInterpretation,
       };
 
       // Save combined assessment
@@ -133,13 +140,13 @@ export function AssessmentForm({ onComplete }: AssessmentFormProps) {
       setResult(assessmentResult);
       toast({
         title: "Assessment Evaluated",
-        description: "Your responses have been securely analyzed by your AI companion."
+        description: "Your depression and anxiety screening results are ready."
       });
     } catch (error) {
-      console.error("Error evaluating assessment:", error);
+      console.error("Error saving assessment:", error);
       toast({
         title: "Evaluation Error",
-        description: "Failed to evaluate your assessment. Please try again.",
+        description: "Failed to save your assessment. Please try again.",
         variant: "destructive"
       });
     } finally {

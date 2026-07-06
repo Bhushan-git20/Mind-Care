@@ -73,14 +73,14 @@ export default function AppHeader() {
         </button>
 
         {/* Navigation */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
           {navItems.map(item => (
             <Button
               key={item.href}
               variant={location.pathname === item.href ? 'default' : 'ghost'}
               size="sm"
               onClick={() => navigate(item.href)}
-              className={`gap-2 rounded-full px-4 ${location.pathname === item.href ? 'bg-primary text-primary-foreground shadow-sm hover-lift' : 'hover:bg-primary/10 text-muted-foreground hover:text-foreground'}`}
+              className={`gap-2 rounded-full px-4 ${location.pathname === item.href ? 'bg-wellness-gradient text-foreground font-semibold shadow-sm hover-lift' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
             >
               <item.icon className="h-4 w-4" />
               <span className="hidden lg:inline font-medium">{item.label}</span>

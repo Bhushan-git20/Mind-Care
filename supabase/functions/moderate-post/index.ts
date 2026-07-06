@@ -43,17 +43,23 @@ serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY');
-    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
-      const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { Authorization: authHeader } }
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      console.error('Auth configuration missing: SUPABASE_URL or SUPABASE_ANON_KEY is unset');
+      return new Response(JSON.stringify({ isSafe: false, reason: 'Authentication service misconfigured.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
-      const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-      if (userError || !user) {
-        return new Response(JSON.stringify({ isSafe: false, reason: 'Unauthorized user.' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
+    }
+
+    const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authHeader } }
+    });
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !user) {
+      return new Response(JSON.stringify({ isSafe: false, reason: 'Unauthorized user.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     if (!content || typeof content !== 'string' || content.trim().length === 0) {
@@ -77,8 +83,12 @@ serve(async (req) => {
     }
 
     if (!GEMINI_API_KEY) {
-      console.warn("GEMINI_API_KEY not configured. Applied deterministic safety guardrail only.");
-      return new Response(JSON.stringify({ isSafe: true, reason: "" }), {
+      console.error("GEMINI_API_KEY is not configured. Failing closed for moderation.");
+      return new Response(JSON.stringify({
+        isSafe: false,
+        reason: "Content moderation service is temporarily unavailable. Please try again later."
+      }), {
+        status: 503,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -110,8 +120,11 @@ serve(async (req) => {
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`Gemini moderation error (${response.status}):`, errorText);
-      // Fallback: If AI fails but deterministic crisis check passed, accept post safely
-      return new Response(JSON.stringify({ isSafe: true, reason: "" }), {
+      return new Response(JSON.stringify({
+        isSafe: false,
+        reason: "Content moderation could not be completed at this time. Please try again in a moment."
+      }), {
+        status: 503,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

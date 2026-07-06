@@ -17,15 +17,14 @@
 
 ## 📝 What I Built & Project Origin
 
-The early development history of MindCare was scaffolded using [Lovable.dev](https://lovable.dev) (~120 automated commits across early prototyping), which established the initial React + Vite + Tailwind/shadcn component library and base routing skeletons.
+The initial React + Vite + Tailwind/shadcn/ui boilerplate, early database migrations, and base page prototypes were generated using [Lovable.dev](https://lovable.dev) (~46 Lovable-tagged commits in the early history).
 
-**All backend architecture, AI safety layers, database migrations, and domain logic are my original work**, including:
-- **Direct Gemini 2.5 Flash Migration**: Replaced third-party AI gateway dependencies with direct, serverless Google Gemini 2.5 Flash API calls (`GEMINI_API_KEY`) across all Supabase Edge Functions.
-- **3-Tier AI Chatbot Architecture**: Built the deterministic Tier 1 crisis scanner (immediate Indian national hotline routing), Tier 2 PostgreSQL FAQ database lookup, and Tier 3 multi-turn empathetic conversational engine.
-- **Serverless Edge Functions**: Authored, hardened, and maintained all 5 Deno Edge Functions (`chatbot`, `analyze-journal`, `moderate-post`, `evaluate-assessment`, `conversational-assessment`) with input bounds checking, sanitized error boundaries, and JWT user-verification.
-- **Database & Security Hardening**: Authored PostgreSQL migrations defining `app_role` enums, `user_roles` RBAC management, `has_role()` security definers, and granular Row-Level Security (RLS) policies per table.
-- **Standardized Scoring Algorithms**: Pure TypeScript implementations of standardized PHQ-9 (0–27) and GAD-7 (0–21) clinical cutoffs with suicidal ideation circuit-breaker safety triggers.
-- **Test Suites & WCAG Accessibility**: Vitest unit test suites, WCAG keyboard navigation (`tabIndex`, `onKeyDown`), screen-reader attributes (`aria-label`, `aria-pressed`, `aria-live`), and GitHub Actions CI automation.
+**All subsequent engineering, security hardening, AI migration, and verification work is my own**, including:
+- **Direct Gemini 2.5 Flash Migration**: Replaced third-party Lovable AI Gateway calls with direct Google Gemini 2.5 Flash API integration (`GEMINI_API_KEY`) across all 5 Supabase Edge Functions.
+- **Fail-Closed Security & Auth Hardening**: Enforced mandatory JWT verification (`SUPABASE_URL` + `SUPABASE_ANON_KEY` required, rejecting unverified requests) across all Edge Functions and fail-closed AI moderation in `moderate-post` (never auto-approving posts when moderation fails).
+- **3-Tier AI Chatbot Architecture**: Deterministic Tier 1 crisis keyword scanner (immediate Indian national hotline routing), Tier 2 PostgreSQL `chatbot_faqs` lookup, and Tier 3 multi-turn empathetic guidance.
+- **Additional Wellness Modules & Admin CRUD**: Implemented Habits tracking, Anonymous Peer Community, Breathing/Resources workflows, and Admin role/resource management.
+- **Testing, Safety Validation & Accessibility**: Added Vitest unit tests (PHQ-9/GAD-7 scoring, safety & fail-closed validation, in-memory RLS policy simulations), a real local Supabase PostgreSQL RLS integration test (`journal_entries`), WCAG keyboard/ARIA accessibility pass, and GitHub Actions CI.
 
 ---
 
@@ -135,8 +134,9 @@ MindCare includes automated unit tests, clinical scoring verification, edge func
 - **Screening & Scoring Tests**: [`src/test/assessment-scoring.test.ts`](src/test/assessment-scoring.test.ts) (18 unit tests validating PHQ-9 & GAD-7 boundary conditions, cutoffs, and suicidal ideation circuit-breaker logic).
 - **Row-Level Security (RLS) Policy Logic Tests (In-Memory Simulation)**: [`src/test/rls-policy-logic.test.ts`](src/test/rls-policy-logic.test.ts) (15 in-memory unit test simulations replicating RLS predicates in TypeScript without a live database: cross-tenant isolation between Alice and Bob, spoofed write prevention, and RBAC role-escalation constraints).
 - **Local Supabase RLS Integration Test**: [`src/test/journal-rls.integration.test.ts`](src/test/journal-rls.integration.test.ts) (connects to a running local Supabase instance via `@supabase/supabase-js`, signs up two real users, and proves one user cannot read another user's `journal_entries` rows under PostgreSQL RLS).
+- **Safety Handling & Fail-Closed Tests**: [`src/test/safety-handling.test.tsx`](src/test/safety-handling.test.tsx) (verifies PHQ-9 Item 9 suicidal ideation escalation & referral UI, chatbot Tier 1 crisis routing, moderation fail-closed behavior, fail-closed Edge Function authentication, and AI failure resilience).
 - **Edge Functions Validation Tests**: [`src/test/edge-functions-validation.test.ts`](src/test/edge-functions-validation.test.ts) (4 tests verifying live Gemini 2.5 Flash model configuration, secret isolation, and deterministic crisis/moderation keyword triggers).
-- **CI Workflow**: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executes linting, all 37 unit/simulation tests, and production build on every push and pull request.
+- **CI Workflow**: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executes linting (0 errors, 0 warnings), all unit/safety tests, production build, and spins up a local Supabase instance to run `npm run test:integration` on every push and pull request.
 
 Run unit/simulation tests locally:
 ```bash

@@ -83,12 +83,12 @@ export default function Index() {
         {/* Hero Section */}
         <section className="container px-4 sm:px-6 lg:px-8 mx-auto py-20 md:py-32 relative">
           <div className="mx-auto max-w-4xl text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold tracking-widest uppercase mb-8 animate-fade-in-up border border-primary/20">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-wellness-calm text-foreground text-xs font-bold tracking-widest uppercase mb-8 animate-fade-in-up border border-border">
               <Sparkles className="h-4 w-4" />
               Your Mental Wellness Companion
             </div>
             <h1 className="font-display text-5xl font-bold tracking-tight sm:text-6xl md:text-7xl animate-fade-in-up opacity-0 stagger-2 text-foreground mb-6 leading-[1.1]">
-              Find your balance with <span className="text-primary italic pr-2">MindMate</span>
+              Find your balance with <span className="bg-wellness-gradient px-3 py-0.5 rounded-2xl text-foreground inline-block">MindMate</span>
             </h1>
             <p className="mt-8 text-xl text-muted-foreground md:text-2xl animate-fade-in-up opacity-0 stagger-3 max-w-2xl mx-auto leading-relaxed">
               Enhance your mental well-being with personalized insights, AI-powered support, and evidence-based tools designed specifically for students.

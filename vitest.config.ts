@@ -15,5 +15,6 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
     css: false,
+    exclude: ["**/node_modules/**", "**/dist/**", "**/*.integration.test.*"],
   },
 });

@@ -39,7 +39,7 @@ The early development history of MindCare was scaffolded using [Lovable.dev](htt
 ### 2. 🤖 3-Tier AI Chatbot Companion
 - **Primary Source File**: [`src/pages/Chat.tsx`](src/pages/Chat.tsx) | [`supabase/functions/chatbot/index.ts`](supabase/functions/chatbot/index.ts)
 - **Tier 1 (Safety Guardrail)**: Deterministic regex/keyword scanner against acute crisis indicators (`suicide`, `self-harm`, etc.). Bypasses LLM immediately to present verified emergency hotlines (iCall, Vandrevala Foundation, NIMHANS).
-- **Tier 2 (FAQ Knowledge Match)**: Instant PostgreSQL lookup against `chatbot_faqs` table for active student psychoeducation answers at zero latency and zero token cost.
+- **Tier 2 (FAQ Knowledge Match)**: Instant PostgreSQL lookup against `chatbot_faqs` table for active student psychoeducation answers — skips the LLM call and incurs zero token cost.
 - **Tier 3 (Generative AI Reasoning)**: Multi-turn conversational guidance powered directly by Google Gemini 2.5 Flash API with strict psychoeducational boundaries (non-clinical, empathetic coping strategies, student-centric advice).
 
 ### 3. 📓 Mood-Coded Journaling
@@ -133,13 +133,20 @@ Mind-Care/
 MindCare includes automated unit tests, clinical scoring verification, edge function validation, and database security policy tests via Vitest:
 
 - **Screening & Scoring Tests**: [`src/test/assessment-scoring.test.ts`](src/test/assessment-scoring.test.ts) (18 unit tests validating PHQ-9 & GAD-7 boundary conditions, cutoffs, and suicidal ideation circuit-breaker logic).
-- **Row-Level Security (RLS) Policy Logic Tests**: [`src/test/rls-policy-logic.test.ts`](src/test/rls-policy-logic.test.ts) (15 unit test simulations verifying the mathematical correctness of RLS predicates: cross-tenant isolation between Alice and Bob, spoofed write prevention, and RBAC role-escalation constraints in memory).
+- **Row-Level Security (RLS) Policy Logic Tests (In-Memory Simulation)**: [`src/test/rls-policy-logic.test.ts`](src/test/rls-policy-logic.test.ts) (15 in-memory unit test simulations replicating RLS predicates in TypeScript without a live database: cross-tenant isolation between Alice and Bob, spoofed write prevention, and RBAC role-escalation constraints).
+- **Local Supabase RLS Integration Test**: [`src/test/journal-rls.integration.test.ts`](src/test/journal-rls.integration.test.ts) (connects to a running local Supabase instance via `@supabase/supabase-js`, signs up two real users, and proves one user cannot read another user's `journal_entries` rows under PostgreSQL RLS).
 - **Edge Functions Validation Tests**: [`src/test/edge-functions-validation.test.ts`](src/test/edge-functions-validation.test.ts) (4 tests verifying live Gemini 2.5 Flash model configuration, secret isolation, and deterministic crisis/moderation keyword triggers).
-- **CI Workflow**: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executes linting, all 37 Vitest tests (37/37 passing), and production build on every push and pull request.
+- **CI Workflow**: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executes linting, all 37 unit/simulation tests, and production build on every push and pull request.
 
-Run tests locally:
+Run unit/simulation tests locally:
 ```bash
 npm test
+```
+
+Run the local Supabase integration test (requires Docker + `npx supabase start`):
+```bash
+npx supabase start
+npm run test:integration
 ```
 
 ---
@@ -174,7 +181,23 @@ VITE_SUPABASE_PROJECT_ID=your-supabase-project-id
 
 > **Supabase Free-Tier Inactivity Pausing**: Like all free-tier Supabase instances, projects automatically pause after 7 days of inactivity. When paused, DNS and API routes do not resolve until reactivated. If demonstrating the app, simply log into your [Supabase Dashboard](https://supabase.com/dashboard) and click **Restore project**. Do not set up automated pinging scripts, as that violates Supabase Free-Tier Terms of Service.
 
-### 4️⃣ Start Local Development Server
+### 4️⃣ Apply Database Migrations
+Apply the PostgreSQL schema, triggers, and Row-Level Security (RLS) policies from `supabase/migrations/`:
+
+- **Local Supabase (requires Docker):**
+  ```bash
+  npx supabase start
+  ```
+  *(Automatically starts local Postgres/Auth/API containers and applies all files in `supabase/migrations/`. Use `npx supabase db reset` to re-apply from scratch.)*
+
+- **Remote Supabase Project:**
+  ```bash
+  npx supabase link --project-ref your-supabase-project-id
+  npx supabase db push
+  ```
+  *(Alternatively, run the SQL files in `supabase/migrations/` in chronological order in the Supabase Dashboard SQL Editor.)*
+
+### 5️⃣ Start Local Development Server
 ```bash
 npm run dev
 ```
